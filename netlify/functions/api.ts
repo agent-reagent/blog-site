@@ -71,7 +71,10 @@ const normalizeRoute = (req: Request, context: Context) => {
 };
 
 async function getState(): Promise<StoreState> {
-  const existing = await DATA_STORE.get(STATE_KEY, { type: "json" });
+  const existing = await DATA_STORE.get(STATE_KEY, {
+    type: "json",
+    consistency: "strong",
+  });
   if (existing && isStoreState(existing)) {
     return existing;
   }

@@ -134,6 +134,17 @@ function Home() {
       .catch(() => setArticles([]));
   }, [activeCategory]);
 
+  const allCategories = Array.from(
+    new Set([...categories, ...articles.map((article) => article.category)]),
+  ).sort((a, b) => a.localeCompare(b));
+
+  useEffect(() => {
+    if (activeCategory === "All") return;
+    if (!allCategories.includes(activeCategory)) {
+      setActiveCategory("All");
+    }
+  }, [activeCategory, allCategories]);
+
   const visible = articles.filter((article) => {
     const haystack =
       `${article.title} ${article.abstract} ${article.category}`.toLowerCase();
@@ -171,7 +182,7 @@ function Home() {
       <section className="feed-section">
         <div className="feed-toolbar">
           <div className="category-list" aria-label="Article categories">
-            {["All", ...categories].map((category) => (
+            {["All", ...allCategories].map((category) => (
               <button
                 key={category}
                 className={activeCategory === category ? "active" : ""}
@@ -509,14 +520,21 @@ function Publish() {
           abstract,
           author,
           contentMd,
-          readingTime: Math.max(1, Math.ceil(markdown.split(/\s+/).length / 220)),
+          readingTime: Math.max(
+            1,
+            Math.ceil(markdown.split(/\s+/).length / 220),
+          ),
         }),
       },
     );
 
     setSaving(false);
     if (!response.ok) {
-      setStatus(isEditing ? "Could not save changes." : "Could not publish the article.");
+      setStatus(
+        isEditing
+          ? "Could not save changes."
+          : "Could not publish the article.",
+      );
       return;
     }
 
