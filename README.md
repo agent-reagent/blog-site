@@ -1,14 +1,16 @@
 # Avanish Research Notes
 
-A minimal research journal for publishing and reading technical notes with Markdown, formulas, code highlighting, images, categories, search, and a SQLite-backed API.
+A minimal research journal for publishing and reading technical notes with Markdown, formulas, code highlighting, images, categories, and search.
+
+This project is now fully deployable on Netlify only (frontend + API + storage) using Netlify Functions and Netlify Blobs.
 
 ## Architecture
 
 The application has three main parts:
 
 - **React client** — The Vite frontend provides article feeds, filtering, search, article rendering, and the publishing editor.
-- **Express API** — The server in `server/index.ts` exposes article, category, and image-upload endpoints.
-- **SQLite database** — `server/db.ts` creates and manages `blog.db`, with automatic category and sample-article seeding.
+- **Netlify API function** — `netlify/functions/api.ts` exposes article, category, and image-upload endpoints.
+- **Netlify Blobs storage** — Stores article/category data and uploaded images.
 
 ```text
 Browser
@@ -18,16 +20,13 @@ Browser
   └─ /api requests and /uploads images
            │
            ▼
-      Vite dev proxy
+      Netlify redirects
            │
            ▼
-      Express API (:3001)
+      Netlify Functions
            │
-           ├─ SQLite (blog.db)
-           └─ public/uploads
+           └─ Netlify Blobs
 ```
-
-During development, Vite runs on port `5173` and proxies `/api` and `/uploads` requests to the Express server on port `3001`.
 
 ## Technology stack
 
@@ -44,12 +43,9 @@ During development, Vite runs on port `5173` and proxies `/api` and `/uploads` r
 
 ### Backend
 
-- Node.js
-- Express 5
-- TypeScript/tsx
-- better-sqlite3
-- Multer
-- gray-matter
+- Netlify Functions
+- Netlify Blobs
+- TypeScript
 - slugify
 
 ## Getting started
@@ -65,13 +61,21 @@ During development, Vite runs on port `5173` and proxies `/api` and `/uploads` r
 npm install
 ```
 
+### Netlify local development (recommended)
+
+```powershell
+npx netlify dev
+```
+
+This serves the frontend and Netlify Functions together.
+
 ### Run the complete application
 
 ```powershell
 npm run dev
 ```
 
-This starts:
+This starts the legacy local stack:
 
 - Frontend: `http://localhost:5173`
 - API: `http://localhost:3001`
@@ -130,7 +134,7 @@ You can also:
 New categories are created automatically by article publishing or can be created through the API:
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:3001/api/categories `
+Invoke-RestMethod -Method Post -Uri http://localhost:8888/api/categories `
   -ContentType "application/json" `
   -Body '{"name":"Robotics"}'
 ```
@@ -150,10 +154,23 @@ Category names are not case-sensitively duplicated.
 
 ## Data and uploads
 
-- Database: `blog.db`
-- Uploaded images: `public/uploads/`
+- Article/category data: Netlify Blobs store `research-notes-data`
+- Uploaded images: Netlify Blobs store `research-notes-uploads`
 - Uploaded image URLs: `/uploads/<filename>`
-- The database and default categories are initialized automatically when the API starts.
+- Default categories are initialized automatically on first API read.
+
+## Netlify deployment
+
+1. Push this repository to GitHub.
+2. In Netlify, create a new project from the repo.
+3. Use the existing `netlify.toml` in the project root.
+4. Confirm build settings:
+   - Build command: `npm run build`
+   - Publish directory: `dist`
+   - Functions directory: `netlify/functions`
+5. Deploy.
+
+No external database is required for this setup.
 
 ## Production build
 
